@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lauter Wasser · Wildcard plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: road-sign language. One reading column, sticky control bar, timeline as a lane with a "now" marker. */
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --fg: #16202c;
+  --muted: #5a6878;
+  --line: #d9e0e8;
+  --sign: #0d5aa7;        /* Zeichen 244.1 blue */
+  --sign-ink: #ffffff;
+  --sign-soft: #e3eefa;
+  --warn: #b26a00;
+  --warn-soft: #fdf1dc;
+  --ok: #1f7a4a;
+  --ok-soft: #e1f3e8;
+  --bad: #b3261e;
+  --bad-soft: #fbe5e3;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Barlow", "Segoe UI", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151c; --surface: #17202a; --fg: #e6edf4; --muted: #9aa8b7; --line: #2a3644;
+  --sign: #4d9be6; --sign-ink: #08121c; --sign-soft: #16304a;
+  --warn: #f0b04a; --warn-soft: #3a2a10; --ok: #5fcf8f; --ok-soft: #12301f; --bad: #ff8a80; --bad-soft: #3a1714;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f151c; --surface: #17202a; --fg: #e6edf4; --muted: #9aa8b7; --line: #2a3644;
+  --sign: #4d9be6; --sign-ink: #08121c; --sign-soft: #16304a;
+  --warn: #f0b04a; --warn-soft: #3a2a10; --ok: #5fcf8f; --ok-soft: #12301f; --bad: #ff8a80; --bad-soft: #3a1714;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: 1.75rem; font-weight: 700; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--sign); }
+code, .mono { font-family: var(--font-mono); font-size: .86em; }
+.label { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; font-weight: 600; color: var(--muted); }
+
+/* Header */
+header.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top .wrap { padding-block: 28px 24px; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+.signdisc { width: 76px; height: 76px; border-radius: 50%; background: var(--sign); display: grid; place-items: center; border: 4px solid var(--surface); box-shadow: 0 0 0 2px var(--sign); }
+.signdisc svg { width: 46px; height: 46px; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; }
+.sub { color: var(--muted); margin-top: 4px; }
+.plate { display: inline-block; margin-top: 8px; border: 2px solid var(--fg); border-radius: 4px; padding: 0 8px; font-family: var(--font-display); font-weight: 600; font-size: .9rem; }
+
+/* Sticky bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.bar .wrap { padding-block: 10px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--bg); }
+.seg button { font: 600 .9rem var(--font-display); letter-spacing: .02em; border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--sign); color: var(--sign-ink); }
+.seg button:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }
+.clock { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.clock b { color: var(--fg); font-weight: 500; }
+nav.jump { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-display); font-weight: 600; font-size: .92rem; }
+nav.jump a { text-decoration: none; color: var(--muted); }
+nav.jump a:hover { color: var(--sign); }
+
+main .wrap { padding-block: 32px 64px; display: grid; gap: 48px; }
+section { display: grid; gap: 16px; scroll-margin-top: 120px; }
+.lede { font-size: 1.08rem; }
+
+/* Statement card */
+.statement { background: var(--sign-soft); border-radius: 10px; padding: 20px; display: grid; gap: 12px; }
+.statement blockquote { margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+.statement .en { color: var(--muted); font-size: .95rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: 600 .85rem var(--font-display); letter-spacing: .03em; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--sign); color: var(--sign); }
+
+/* Facts grid */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.fact { border-top: 3px solid var(--sign); padding-top: 10px; display: grid; gap: 4px; }
+.fact strong { font-family: var(--font-display); font-size: 1.15rem; }
+.fact span { color: var(--muted); font-size: .92rem; }
+
+/* Timeline */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .88rem; color: var(--muted); }
+.tag { display: inline-block; font: 600 .72rem var(--font-display); text-transform: uppercase; letter-spacing: .07em; padding: 2px 7px; border-radius: 4px; }
+.tag.coder { background: var(--sign-soft); color: var(--sign); }
+.tag.partner { background: var(--ok-soft); color: var(--ok); }
+.tag.both { background: var(--line); color: var(--fg); }
+.tag.gate { background: var(--warn-soft); color: var(--warn); }
+.lane { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 0; }
+.lane::before { content: ""; position: absolute; left: 66px; top: 6px; bottom: 6px; width: 4px; background: repeating-linear-gradient(var(--line) 0 14px, transparent 14px 24px); }
+.slot { display: grid; grid-template-columns: 56px 24px 1fr; gap: 0 12px; padding-block: 10px; position: relative; }
+.slot .t { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; text-align: right; }
+.slot .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 3px solid var(--muted); margin: 4px 0 0 1px; z-index: 1; }
+.slot.gate .dot { border-color: var(--warn); border-radius: 3px; transform: rotate(45deg); }
+.slot.event .dot { border-color: var(--sign); }
+.slot.now .dot { background: var(--sign); border-color: var(--sign); box-shadow: 0 0 0 5px var(--sign-soft); }
+.slot.past { opacity: .55; }
+.slot .body { display: grid; gap: 6px; min-width: 0; }
+.slot .body h3 { font-size: 1.05rem; }
+.nowpill { font: 600 .72rem var(--font-display); letter-spacing: .07em; text-transform: uppercase; background: var(--sign); color: var(--sign-ink); padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tasks li { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.tasks li[hidden] { display: none !important; }
+.gatebox { background: var(--warn-soft); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; font-size: .95rem; }
+.gatebox b { font-family: var(--font-display); }
+
+/* Checklists */
+.check { display: grid; gap: 4px; }
+.check label { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; cursor: pointer; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--sign); }
+.check input:checked + span { color: var(--muted); text-decoration: line-through; }
+.progress { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+.cols > * { min-width: 0; }
+
+/* Details */
+details { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+details > summary { cursor: pointer; padding: 12px 16px; font-family: var(--font-display); font-weight: 600; font-size: 1.08rem; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+details > summary::after { content: "+"; color: var(--sign); font-size: 1.3rem; line-height: 1; }
+details[open] > summary::after { content: "−"; }
+details > .in { padding: 0 16px 16px; display: grid; gap: 12px; }
+ul.plain { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; font-size: .78rem; color: var(--muted); }
+td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: .82rem; line-height: 1.5; }
+.note { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; color: var(--fg); font-size: .95rem; }
+.note.ok { border-color: var(--ok); }
+.unverified { font: 600 .7rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); border: 1px solid var(--warn); border-radius: 3px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+
+/* Pitch */
+.beat { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.beat .sec { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); padding-top: 3px; }
+.beat .de { font-family: var(--font-display); font-weight: 600; font-size: 1.08rem; }
+.beat .en { color: var(--muted); font-size: .93rem; }
+.beat > div { display: grid; gap: 4px; min-width: 0; }
+
+
+footer { color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 20px 40px; display: grid; gap: 8px; }
+
+@media (max-width: 520px) {
+  header.top .wrap { grid-template-columns: 1fr; }
+  .lane::before { left: 50px; }
+  .slot { grid-template-columns: 42px 20px 1fr; gap: 0 8px; }
+  .beat { grid-template-columns: 1fr; gap: 2px; }
+}
+/* Ideas + mockups */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs button { font: 600 1rem var(--font-display); border: 2px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 10px 16px; cursor: pointer; display: grid; text-align: left; gap: 0; min-width: 190px; }
+.tabs button small { font: 500 .78rem var(--font-body); color: var(--muted); }
+.tabs button[aria-selected="true"] { border-color: var(--sign); background: var(--sign-soft); }
+.idea { display: grid; gap: 18px; }
+.idea-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; }
+.idea-grid > div { display: grid; gap: 4px; align-content: start; }
+.idea-grid b { font-family: var(--font-display); font-size: 1.02rem; }
+.mockrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.mock { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,.06); position: relative; }
+.mock .chrome { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); font: 500 .75rem var(--font-mono); color: var(--muted); }
+.mock .chrome i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: inline-block; }
+.mock .chrome span { margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .scr { padding: 14px; display: grid; gap: 12px; }
+.mock svg { display: block; width: 100%; height: auto; }
+.stamp { position: absolute; right: 10px; bottom: 10px; font: 600 .66rem var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); border: 1.5px solid var(--warn); border-radius: 4px; padding: 1px 6px; background: var(--surface); }
+.phone { max-width: 300px; justify-self: center; border-radius: 28px; border: 8px solid var(--fg); }
+.phone .chrome { justify-content: center; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 0; }
+.kpi strong { font: 700 1.5rem var(--font-display); font-variant-numeric: tabular-nums; }
+.kpi span { font-size: .74rem; color: var(--muted); }
+.kpi.bad strong { color: var(--bad); }
+.mseg { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; font: 600 .72rem var(--font-display); }
+.mseg span { flex: 1; text-align: center; padding: 4px 6px; border-radius: 999px; color: var(--muted); }
+.mseg span.on { background: var(--sign); color: var(--sign-ink); }
+.mlist { display: grid; gap: 6px; font-size: .84rem; }
+.mlist div { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+.mlist i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.mlist em { font-style: normal; font-family: var(--font-mono); font-size: .78rem; color: var(--muted); }
+.bigline { font: 600 1.05rem var(--font-display); line-height: 1.25; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 .78rem var(--font-display); border-radius: 999px; padding: 3px 10px; background: var(--sign-soft); color: var(--sign); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.mcap { font-size: .85rem; color: var(--muted); }
+.diff { display: inline-flex; gap: 3px; vertical-align: -1px; }
+.diff i { width: 10px; height: 10px; border-radius: 2px; background: var(--line); display: block; }
+.diff i.f { background: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+
+:root { --water: #2f7fd8; --water-deep: #1a4f96; --violet: #5b3aa8; --violet-soft: #ece4fb; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --violet: #c4b0f5; --violet-soft: #2c2147; } }
+.tag.data { background: var(--sign-soft); color: var(--sign); }
+.tag.map { background: var(--violet-soft); color: var(--violet); }
+.tag.story { background: var(--ok-soft); color: var(--ok); }
+.tag.pitch { background: var(--warn-soft); color: var(--warn); }
+.one { font: 600 clamp(1.15rem, 2.4vw, 1.4rem) / 1.3 var(--font-display); max-width: 60ch; }
+.users { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.user { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--surface); display: grid; gap: 4px; align-content: start; }
+.user b { font: 700 1.05rem var(--font-display); }
+.user span { font-size: .92rem; color: var(--muted); }
+.screen-title { display: flex; gap: 10px; align-items: baseline; }
+.screen-title .n { font: 700 .8rem var(--font-mono); background: var(--sign); color: var(--sign-ink); border-radius: 4px; padding: 1px 7px; }
+.appshell { display: grid; grid-template-columns: 1fr 240px; }
+.appshell .mapc { position: relative; border-right: 1px solid var(--line); }
+.appshell .side { padding: 14px; display: grid; gap: 12px; align-content: start; }
+.apphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.apphead b { font: 700 1.05rem var(--font-display); }
+.mseg button { flex: 1; border: 0; background: transparent; font: inherit; color: var(--muted); padding: 4px 8px; border-radius: 999px; cursor: pointer; }
+.mseg button[aria-pressed="true"] { background: var(--sign); color: var(--sign-ink); }
+.banner { border-radius: 8px; padding: 8px 10px; font-size: .82rem; display: grid; gap: 2px; }
+.banner.calm { background: var(--ok-soft); color: var(--ok); }
+.banner.alert { background: var(--bad-soft); color: var(--bad); }
+.banner b { font-family: var(--font-display); font-size: .92rem; }
+.searchbox { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: .85rem; color: var(--muted); background: var(--bg); }
+.legend-dots { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--muted); }
+.legend-dots i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.bars { display: grid; gap: 6px; font-size: .8rem; }
+.bars div { display: grid; grid-template-columns: 62px 1fr 26px; gap: 6px; align-items: center; }
+.bars s { display: block; height: 9px; border-radius: 3px; background: var(--water); text-decoration: none; }
+.bars em { font-style: normal; font-family: var(--font-mono); color: var(--muted); text-align: right; }
+.optable { width: 100%; min-width: 0; font-size: .82rem; }
+.optable td, .optable th { padding: 5px 6px; }
+.qr { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; border: 3px solid var(--fg); border-radius: 10px; padding: 14px; }
+.qr b { font: 700 1.1rem var(--font-display); }
+.flowsvg svg, .lanes svg { width: 100%; height: auto; display: block; }
+.ep { font-size: .88rem; }
+.ep td:first-child { white-space: nowrap; font-family: var(--font-display); font-weight: 600; }
+.lanes { overflow-x: auto; }
+.layerpick { display: grid; gap: 4px; font-size: .8rem; }
+.layerpick label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.layerpick input { accent-color: var(--sign); margin: 0; }
+.layerpick .sym { width: 12px; text-align: center; font-size: .75rem; }
+.lanes-grid { display: grid; grid-template-columns: 70px repeat(6, minmax(120px, 1fr)); gap: 6px; min-width: 860px; font-size: .78rem; }
+.lanes-grid .hd { font: 600 .74rem var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 4px 2px; }
+.lanes-grid .rl { align-self: center; }
+.cell { background: var(--bg); border-radius: 8px; padding: 6px; display: grid; gap: 4px; align-content: start; min-height: 40px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; line-height: 1.25; }
+.box.crit { border: 2px solid var(--bad); }
+.box.done { opacity: .45; text-decoration: line-through; }
+.box .id { font: 500 .68rem var(--font-mono); color: var(--muted); margin-right: 3px; }
+.ms { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.ms-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 3px; background: var(--bg); }
+.ms-head h3 { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ms-head .n { font: 700 .8rem var(--font-mono); background: var(--fg); color: var(--surface); border-radius: 4px; padding: 1px 7px; }
+.ms-head .goal { font-size: .9rem; }
+.ms-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.ms-col { padding: 10px 14px; border-right: 1px solid var(--line); display: grid; gap: 6px; align-content: start; }
+.ms-col:last-child { border-right: 0; }
+.ms-col > .tag { justify-self: start; }
+.task { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px dashed var(--line); cursor: pointer; }
+.task input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--sign); }
+.task .tx { display: grid; gap: 3px; font-size: .9rem; }
+.task .id { font: 500 .72rem var(--font-mono); color: var(--muted); margin-right: 4px; }
+.task .dw { font-size: .78rem; color: var(--muted); }
+.task .needs { display: flex; flex-wrap: wrap; gap: 4px; }
+.task .needs span { font: 500 .68rem var(--font-mono); border-radius: 3px; padding: 0 5px; background: var(--warn-soft); color: var(--warn); }
+.task .needs span.met { background: var(--ok-soft); color: var(--ok); }
+.task .crit { font: 600 .66rem var(--font-display); color: var(--bad); text-transform: uppercase; letter-spacing: .06em; margin-left: 4px; }
+.task.opt .tx > span:first-child::after { content: " · optional"; color: var(--muted); font-size: .75rem; }
+.task input:checked ~ .tx { color: var(--muted); }
+.task input:checked ~ .tx > span:first-child { text-decoration: line-through; }
+.rolebars { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; }
+.rolebars div { display: grid; gap: 3px; font-size: .82rem; }
+.rolebars s { display: block; height: 6px; border-radius: 3px; background: var(--line); text-decoration: none; overflow: hidden; }
+.rolebars s i { display: block; height: 100%; background: var(--sign); }
+@media (max-width: 680px) { .appshell { grid-template-columns: 1fr; } .appshell .mapc { border-right: 0; border-bottom: 1px solid var(--line); } .ms-col { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="signdisc" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="var(--sign-ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M24 6 C24 6 12 20 12 28 a12 12 0 0 0 24 0 C36 20 24 6 24 6 Z"/><path d="M18 30 q3 3 6 0 t6 0"/>
+      </svg>
+    </div>
+    <div>
+      <div class="label">42 Hackathon Mobilität · 28 Nov 2026 · Track 3 Wildcard · Team of 4</div>
+      <h1>Lauter Wasser</h1>
+      <p class="sub"><b>Trocken zur Haltestelle, auch bei Starkregen.</b> Heavy rain and buses in Kaiserslautern: is my stop reachable, and where is the nearest dry one?</p>
+      <span class="plate">Modelldaten + DWD-Warnung · keine eigene Warnung</span>
+    </div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="seg" role="group" aria-label="Show tasks for">
+      <button data-role="all" aria-pressed="true">All</button>
+      <button data-role="data" aria-pressed="false">Data</button>
+      <button data-role="map" aria-pressed="false">Map</button>
+      <button data-role="story" aria-pressed="false">Story</button>
+      <button data-role="pitch" aria-pressed="false">Pitch</button>
+    </div>
+    <nav class="jump" aria-label="Sections">
+      <a href="#idea">Idea</a><a href="#app">App</a><a href="#how">How</a><a href="#tasks">Tasks</a><a href="#pitch">Pitch</a><a href="#submit">Submit</a>
+    </nav>
+  </div>
+</div>
+
+<main>
+<div class="wrap">
+
+<!-- IDEA -->
+<section id="idea">
+  <div class="label">The idea</div>
+  <p class="one">When the DWD warns of heavy rain, our app shows which bus stops in Kaiserslautern will be under water, and where to go instead. Built from the state flood model, the VRN timetable and live DWD warnings.</p>
+  <div class="users">
+    <div class="user"><b>Fahrgäste</b><span>Scan the QR code at the stop or search it: safe today? If not, the nearest dry stop and how far it is.</span></div>
+    <div class="user"><b>Verkehrsbetrieb</b><span>One printable list per bus line: stops to skip in heavy rain and the replacement stop.</span></div>
+    <div class="user"><b>Stadt</b><span>City map of affected stops. Helps choose which of the 488 planned flood measures come first.</span></div>
+  </div>
+  <div class="statement">
+    <div class="label">Target group and goal · say this at the start</div>
+    <blockquote id="stmt">Zielgruppe: Fahrgäste, Verkehrsbetrieb und Stadt Kaiserslautern. Ziel: Bei Starkregen zeigen, welche Haltestellen im Wasser liegen, und die nächste trockene Haltestelle nennen.</blockquote>
+    <div class="row"><button class="btn" id="copyBtn">Copy German text</button><span class="progress" id="copyMsg" aria-live="polite"></span></div>
+  </div>
+  <div class="facts">
+    <div class="fact"><strong>27 May 2018</strong><span>164 call-outs in about five hours. <a href="https://www.wochenblatt-reporter.de/wochenblatt-kaiserslautern/c-lokales/aussergewoehnlicher-starkregen-am-27-mai_a7256">source</a></span></div>
+    <div class="fact"><strong>June 2018</strong><span>Biggest emergency load in over 25 years. <a href="https://www.wochenblatt-reporter.de/wochenblatt-kaiserslautern/c-lokales/erneut-starkregen-in-kaiserslautern_a8906">source</a> <span class="unverified">read first</span></span></div>
+    <div class="fact"><strong>15 Dec 2025</strong><span>Council approves 488 flood measures, 165 prioritised. <a href="https://www.wochenblatt-reporter.de/kaiserslautern/c-lokales/stadtrat-beschliesst-488-massnahmen-so-ruestet-sich-kaiserslautern-gegen-starkregen-und-hochwasser_a693593">source</a></span></div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app">
+  <div class="label">What we build · sketches, numbers and stop names made up</div>
+  <h2>Four screens</h2>
+
+  <div class="mockrow">
+    <div style="display:grid;gap:10px">
+      <div class="screen-title"><span class="n">1</span><h3>Meine Haltestelle (phone, main screen)</h3></div>
+      <div class="mock phone">
+        <div class="chrome"><span>lauter-wasser · ?stop=B</span></div>
+        <div class="scr">
+          <div class="banner alert" id="phoneBanner"><b>⚠ DWD: Unwetterwarnung vor heftigem Starkregen</b><span>bis 18:00 · Ansicht: extrem 1 h</span></div>
+          <div class="searchbox">🔍 Haltestelle B</div>
+          <div style="border-left:4px solid var(--bad);padding:4px 0 4px 10px;display:grid;gap:2px">
+            <b style="font:700 1.1rem var(--font-display)">Haltestelle B</b>
+            <span style="font-size:.88rem">Laut Modell <b style="color:var(--bad)">30–50 cm</b> Wasser bei diesem Szenario. Heute besser meiden.</span>
+          </div>
+          <div style="border-left:4px solid var(--ok);padding:4px 0 4px 10px;display:grid;gap:2px">
+            <span class="label" style="color:var(--ok)">Ausweichen</span>
+            <span style="font-size:.88rem"><b>Haltestelle C</b> · 350 m · trocken · Linien 101, 105</span>
+          </div>
+          <svg viewBox="0 0 260 80" role="img" aria-label="Mini map: red stop in water, dashed walk to a green stop">
+            <rect width="260" height="80" fill="var(--bg)"/>
+            <ellipse cx="80" cy="50" rx="55" ry="20" fill="var(--water)" opacity=".3"/>
+            <circle cx="80" cy="50" r="7" fill="var(--bad)" stroke="var(--surface)" stroke-width="2"/>
+            <circle cx="200" cy="22" r="7" fill="var(--ok)" stroke="var(--surface)" stroke-width="2"/>
+            <path d="M80 50 C130 40 170 30 200 22" stroke="var(--ok)" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+          </svg>
+          <p style="font-size:.7rem;color:var(--muted)">Modell: LfU RLP · Warnung: DWD · keine eigene Warnung</p>
+        </div>
+        <span class="stamp">Beispielwerte</span>
+      </div>
+      <p class="mcap">Without a warning the banner is green ("Keine Starkregenwarnung") and the user picks a scenario. At 11:34 today the real DWD feed showed a <b>frost</b> warning for Kaiserslautern-Stadt, so the live connection can be shown in the demo.</p>
+    </div>
+
+    <div style="display:grid;gap:10px">
+      <div class="screen-title"><span class="n">2</span><h3>QR sticker at the stop</h3></div>
+      <div class="mock">
+        <div class="chrome"><i></i><i></i><i></i><span>print · sticker A6</span></div>
+        <div class="scr">
+          <div class="qr">
+            <svg viewBox="0 0 21 21" role="img" aria-label="Placeholder QR code" shape-rendering="crispEdges">
+              <rect width="21" height="21" fill="#fff"/>
+              <g fill="#000"><rect x="0" y="0" width="7" height="7"/><rect x="14" y="0" width="7" height="7"/><rect x="0" y="14" width="7" height="7"/></g>
+              <g fill="#fff"><rect x="1" y="1" width="5" height="5"/><rect x="15" y="1" width="5" height="5"/><rect x="1" y="15" width="5" height="5"/></g>
+              <g fill="#000"><rect x="2" y="2" width="3" height="3"/><rect x="16" y="2" width="3" height="3"/><rect x="2" y="16" width="3" height="3"/><rect x="9" y="2" width="2" height="2"/><rect x="8" y="8" width="3" height="2"/><rect x="12" y="9" width="2" height="3"/><rect x="9" y="12" width="2" height="2"/><rect x="15" y="10" width="2" height="2"/><rect x="18" y="13" width="2" height="3"/><rect x="10" y="16" width="3" height="2"/><rect x="15" y="17" width="2" height="3"/><rect x="8" y="19" width="2" height="2"/></g>
+            </svg>
+            <div style="display:grid;gap:4px">
+              <b>Starkregen? Steht diese Haltestelle im Wasser?</b>
+              <span style="font-size:.85rem">Scannen: Lage heute und nächste trockene Haltestelle.</span>
+              <span style="font-size:.75rem;color:var(--muted)">Heavy rain? Scan to check this stop.</span>
+            </div>
+          </div>
+          <p class="mcap">One QR per stop, generated from the stop ID. For the demo: print one for a real stop and scan it live in the pitch.</p>
+        </div>
+      </div>
+
+      <div class="screen-title" style="margin-top:8px"><span class="n">3</span><h3>Verkehrsbetrieb: list per line</h3></div>
+      <div class="mock">
+        <div class="chrome"><i></i><i></i><i></i><span>?view=lines · print</span></div>
+        <div class="scr">
+          <b style="font:700 1rem var(--font-display)">Linie 105 · extrem 1 h</b>
+          <table class="optable">
+            <thead><tr><th>Haltestelle</th><th>Wasser</th><th>Ersatz</th></tr></thead>
+            <tbody>
+              <tr><td>Haltestelle B</td><td style="color:var(--bad)">30–50 cm</td><td>C · 350 m</td></tr>
+              <tr><td>Haltestelle E</td><td style="color:var(--bad)">30–50 cm</td><td>F · 220 m</td></tr>
+              <tr><td>Haltestelle H</td><td style="color:var(--warn)">10–30 cm</td><td>–</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <span class="stamp">Beispielwerte</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-title"><span class="n">4</span><h3>City map (try the buttons)</h3></div>
+  <div class="mock">
+    <div class="chrome"><i></i><i></i><i></i><span>?view=map</span></div>
+    <div class="apphead">
+      <b>Kaiserslautern · alle Haltestellen</b>
+      <div class="mseg" role="group" aria-label="Rain scenario" id="scen">
+        <button aria-pressed="true" data-s="0">außergewöhnlich 1 h</button>
+        <button aria-pressed="false" data-s="1">extrem 1 h</button>
+        <button aria-pressed="false" data-s="2">extrem 4 h</button>
+      </div>
+    </div>
+    <div class="appshell">
+      <div class="mapc">
+        <svg viewBox="0 0 420 300" role="img" aria-label="Sketch: abstract city map with coloured stop dots">
+          <rect width="420" height="300" fill="var(--bg)"/>
+          <path d="M-10 130 C80 110 150 170 220 150 S350 100 430 120 L430 185 C350 165 290 215 220 208 S90 180 -10 195 Z" fill="var(--water)" opacity=".14"/>
+          <g stroke="var(--line)" stroke-width="4" fill="none" stroke-linecap="round">
+            <path d="M0 50 C100 60 200 30 420 60"/><path d="M0 105 H420"/><path d="M0 230 C120 220 260 250 420 230"/><path d="M0 285 H420"/>
+            <path d="M70 0 V300"/><path d="M160 0 C150 120 175 200 160 300"/><path d="M250 0 V300"/><path d="M340 0 C350 120 330 210 345 300"/>
+          </g>
+          <g id="dots" stroke="var(--surface)" stroke-width="2"></g>
+          <g id="lyr-tunnel" hidden stroke="var(--surface)" stroke-width="1.5">
+            <rect x="152" y="146" width="14" height="14" transform="rotate(45 159 153)" fill="var(--bad)"/>
+            <rect x="243" y="98" width="14" height="14" transform="rotate(45 250 105)" fill="var(--warn)"/>
+            <rect x="333" y="166" width="14" height="14" transform="rotate(45 340 173)" fill="var(--bad)"/>
+          </g>
+          <g id="lyr-park" hidden>
+            <rect x="105" y="160" width="18" height="18" rx="3" fill="var(--bad)"/><text x="114" y="173" font-size="12" font-weight="700" text-anchor="middle" fill="#fff" font-family="var(--font-body)">P</text>
+            <rect x="275" y="120" width="18" height="18" rx="3" fill="var(--warn)"/><text x="284" y="133" font-size="12" font-weight="700" text-anchor="middle" fill="#fff" font-family="var(--font-body)">P</text>
+          </g>
+          <g id="lyr-fac" hidden>
+            <rect x="190" y="70" width="20" height="20" rx="4" fill="var(--ok)"/><text x="200" y="85" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" font-family="var(--font-body)">+</text>
+            <rect x="210" y="175" width="20" height="20" rx="4" fill="var(--bad)"/><text x="220" y="189" font-size="11" text-anchor="middle" fill="#fff">🏫</text>
+            <rect x="40" y="200" width="20" height="20" rx="4" fill="var(--ok)"/><text x="50" y="214" font-size="11" text-anchor="middle" fill="#fff">🏫</text>
+          </g>
+          <g id="lyr-road" hidden stroke-linecap="round" fill="none">
+            <path d="M70 140 C110 150 140 165 180 165" stroke="var(--bad)" stroke-width="5"/>
+            <path d="M210 160 C260 150 300 140 340 140" stroke="var(--warn)" stroke-width="5"/>
+            <path d="M160 140 C158 160 162 180 160 200" stroke="var(--bad)" stroke-width="5"/>
+          </g>
+        </svg>
+        <span class="stamp">Skizze · Beispielwerte</span>
+      </div>
+      <div class="side">
+        <div class="bigline" id="kpiLine">–</div>
+        <div class="label">Am stärksten betroffene Linien</div>
+        <div class="bars" id="lineBars"></div>
+        <div class="legend-dots"><span><i style="background:var(--bad)"></i>≥ 30 cm</span><span><i style="background:var(--warn)"></i>10–30 cm</span><span><i style="background:var(--ok)"></i>trocken</span></div>
+        <div class="label">Ebenen</div>
+        <div class="layerpick">
+          <label><input type="checkbox" checked disabled><span class="sym">●</span>Haltestellen</label>
+          <label><input type="checkbox" data-lyr="lyr-tunnel"><span class="sym">◆</span>Unterführungen <span class="mcap">· extra</span></label>
+          <label><input type="checkbox" data-lyr="lyr-park"><span class="sym">P</span>Tiefgaragen <span class="mcap">· extra</span></label>
+          <label><input type="checkbox" data-lyr="lyr-fac"><span class="sym">+</span>Kliniken, Schulen, Kitas <span class="mcap">· extra</span></label>
+          <label><input type="checkbox" data-lyr="lyr-road"><span class="sym">━</span>Straßen (Innenstadt) <span class="mcap">· extra</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="mcap">Extra layers (tick them) are built only if milestone 3 is done. All use the same <code>depth()</code> function: list of places from OpenStreetMap → depth per point → one more layer. The pitch then shifts from "a bus-stop app" to "how Kaiserslautern moves in heavy rain".</p>
+</section>
+
+<!-- HOW -->
+<section id="how">
+  <div class="label">How it will be done</div>
+  <h2>Data flow</h2>
+  <p>Heavy work runs <b>once</b> in a Python script and is saved as <code>stops.json</code>. The web page only reads that file, the flood map layer and the live DWD warning.</p>
+  <div class="flowsvg">
+    <svg viewBox="0 0 900 330" role="img" aria-label="Data flow: GTFS, OSM boundary and LfU flood WMS feed a Python script that writes stops.json; the web page reads stops.json, shows the LfU flood layer, and fetches DWD warnings live; the page has four views">
+      <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)"/></marker></defs>
+      <g font-family="var(--font-body)" font-size="13" fill="var(--fg)">
+        <text x="4" y="16" font-size="11" fill="var(--muted)" font-family="var(--font-display)" letter-spacing="1">OPEN DATA</text>
+        <text x="250" y="16" font-size="11" fill="var(--muted)" font-family="var(--font-display)" letter-spacing="1">RUN ONCE (DATA PERSON)</text>
+        <text x="500" y="16" font-size="11" fill="var(--muted)" font-family="var(--font-display)" letter-spacing="1">WEB PAGE (MAP PERSON)</text>
+
+        <rect x="4" y="28" width="190" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="16" y="49" font-weight="600">VRN timetable (GTFS)</text><text x="16" y="67" font-size="11" fill="var(--muted)">stops, lines · VRN open data</text>
+        <rect x="4" y="92" width="190" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="16" y="113" font-weight="600">OpenStreetMap</text><text x="16" y="131" font-size="11" fill="var(--muted)">extra layers: tunnels, parking, …</text>
+        <rect x="4" y="156" width="190" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="16" y="177" font-weight="600">LfU flood model (WMS)</text><text x="16" y="195" font-size="11" fill="var(--muted)">depth per point, 3 scenarios</text>
+        <rect x="4" y="252" width="190" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="16" y="273" font-weight="600">DWD warnings (WFS)</text><text x="16" y="291" font-size="11" fill="var(--muted)">live, Kaiserslautern-Stadt</text>
+
+        <rect x="250" y="60" width="200" height="136" rx="8" fill="var(--sign-soft)" stroke="var(--sign)"/>
+        <text x="264" y="184" font-size="11" fill="var(--muted)">6 extra layers (optional)</text>
+        <text x="264" y="84" font-weight="600">prepare.py</text>
+        <text x="264" y="104" font-size="11" fill="var(--muted)">1 stops inside city</text>
+        <text x="264" y="120" font-size="11" fill="var(--muted)">2 depth × 3 scenarios</text>
+        <text x="264" y="136" font-size="11" fill="var(--muted)">3 lines per stop</text>
+        <text x="264" y="152" font-size="11" fill="var(--muted)">4 nearest dry stop</text>
+        <text x="264" y="168" font-size="11" fill="var(--muted)">5 departures affected</text>
+
+        <rect x="500" y="90" width="150" height="54" rx="8" fill="var(--sign)"/><text x="514" y="113" font-weight="600" fill="var(--sign-ink)">stops.json</text><text x="514" y="131" font-size="11" fill="var(--sign-ink)">+ summary, layers/*.json</text>
+
+        <rect x="500" y="170" width="150" height="132" rx="8" fill="var(--violet-soft)" stroke="var(--violet)"/>
+        <text x="514" y="193" font-weight="600">index.html</text>
+        <text x="514" y="212" font-size="11" fill="var(--muted)">Leaflet + OSM map</text>
+        <text x="514" y="228" font-size="11" fill="var(--muted)">flood layer (WMS)</text>
+        <text x="514" y="244" font-size="11" fill="var(--muted)">DWD banner (fetch)</text>
+        <text x="514" y="260" font-size="11" fill="var(--muted)">severity → scenario</text>
+        <text x="514" y="276" font-size="11" fill="var(--muted)">?stop= / ?view=</text>
+
+        <rect x="710" y="28" width="186" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="722" y="50" font-weight="600">1 Meine Haltestelle</text><text x="722" y="68" font-size="11" fill="var(--muted)">Fahrgäste</text>
+        <rect x="710" y="92" width="186" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="722" y="114" font-weight="600">2 QR sticker</text><text x="722" y="132" font-size="11" fill="var(--muted)">at the stop</text>
+        <rect x="710" y="156" width="186" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="722" y="178" font-weight="600">3 List per line</text><text x="722" y="196" font-size="11" fill="var(--muted)">Verkehrsbetrieb</text>
+        <rect x="710" y="220" width="186" height="50" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="722" y="242" font-weight="600">4 City map</text><text x="722" y="260" font-size="11" fill="var(--muted)">Stadt</text>
+      </g>
+      <g stroke="var(--muted)" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+        <path d="M194 53 L248 90"/><path d="M194 117 L248 117"/><path d="M194 181 L248 150"/>
+        <path d="M450 120 L498 117"/>
+        <path d="M575 144 L575 168"/>
+        <path d="M194 190 C350 220 420 215 498 210" stroke-dasharray="5 4"/>
+        <path d="M194 277 L498 250" stroke-dasharray="5 4"/>
+        <path d="M650 236 L708 53"/><path d="M650 236 L708 117"/><path d="M650 236 L708 181"/><path d="M650 236 L708 245"/>
+      </g>
+      <text x="300" y="232" font-size="11" fill="var(--muted)" font-family="var(--font-body)">dashed = loaded live in the browser</text>
+    </svg>
+  </div>
+
+  <details>
+    <summary>Endpoints and rules (copy from here)</summary>
+    <div class="in">
+      <div class="tablewrap"><table class="ep">
+        <tbody>
+          <tr><td>Flood WMS</td><td><code>https://geodienste-wasser.rlp-umwelt.de/maps/visdom/wms</code> · layers <code>Visdom_SRI07_1h_WaterDepth</code>, <code>Visdom_SRI10_1h_WaterDepth</code>, <code>Visdom_SRI10_4h_WaterDepth</code>. Visible only zoomed in. CORS open.</td></tr>
+          <tr><td>Depth at a point</td><td>WMS <code>GetFeatureInfo</code> → <code>GRAY_INDEX</code> = <b>water depth in cm</b>, <code>-9999</code> = no water (under 5 cm). Checked 28.11 against all legend colours. Request a small box (e.g. 50 m, 100 px) so the scale is 1:10,000 or closer, otherwise the server returns nothing.</td></tr>
+          <tr><td>DWD warnings</td><td><code>https://maps.dwd.de/geoserver/dwd/ows?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeName=dwd:Warnungen_Gemeinden&amp;outputFormat=application/json&amp;CQL_FILTER=WARNCELLID%20IN%20(707312001,707312002)</code> · fields <code>EVENT</code>, <code>SEVERITY</code>, <code>EC_GROUP</code>, <code>ONSET</code>, <code>EXPIRES</code>, <code>HEADLINE</code>. CORS open.</td></tr>
+          <tr><td>Warning → scenario</td><td>Our rule, say so: <code>EC_GROUP</code> is RAIN or THUNDERSTORM → Moderate = außergewöhnlich 1 h, Severe = extrem 1 h, Extreme = extrem 4 h.</td></tr>
+          <tr><td>Timetable</td><td><a href="https://opendata.vrn.de/datasets/vrn-und-rnn-gtfs-sollfahrplandaten-aktuell">VRN GTFS</a> (166 MB zip, not in the repo; save as <code>data/jadwal/vrn-rnn-gtfs-20261119.zip</code>) · read stops, routes, trips, stop_times, calendar straight from the zip. Never shapes.txt (≈ 740 MB). City stops = <code>stop_id</code> starting with <code>de:07312:</code> (307 stops).</td></tr>
+          <tr><td>Threshold</td><td>≥ 30 cm = "im Wasser", 10–30 cm = "Rand". Our assumption.</td></tr>
+          <tr><td>Credits</td><td>© OpenStreetMap contributors · LfU RLP (CC BY 4.0) · VRN (DL-DE BY 2.0) · Quelle: Deutscher Wetterdienst</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <h2 style="margin-top:12px">Build order</h2>
+  <p>Who does what in which milestone. <span style="color:var(--bad);font-weight:600">Red boxes</span> are the critical path: if one of them is stuck, everything after it waits, so get help there first. Ticked tasks fade out.</p>
+  <div class="lanes"><div class="lanes-grid" id="lanes"></div></div>
+</section>
+
+<!-- TASKS -->
+<section id="tasks">
+  <div class="label">Task board · filter by role above · ticks saved in this browser</div>
+  <h2>Tasks</h2>
+  <div class="rolebars" id="roleBars"></div>
+  <div id="board" style="display:grid;gap:16px"></div>
+</section>
+
+<!-- PITCH -->
+<section id="pitch">
+  <div class="label">Pitch · about 3 minutes, ask the real length</div>
+  <h2>Pitch script</h2>
+  <div id="beats"></div>
+  <p class="note">Replace every [X] with a real result. Only say numbers from a source you have read.</p>
+</section>
+
+<!-- SUBMIT -->
+<section id="submit">
+  <div class="label">Hand-in · aim 15 minutes before the deadline</div>
+  <h2>Submission checklist</h2>
+  <div class="cols">
+    <div class="check" data-list="submit"><div class="progress" data-progress="submit"></div></div>
+    <div class="check" data-list="ask"><div class="label">Ask organisers and mentors</div><div class="progress" data-progress="ask"></div></div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Sources: <a href="https://www.42kaiserslautern.de/hackathon/">Hackathon</a> · <a href="https://www.42kaiserslautern.de/teilnahmebedingungen-hackathon/">Terms</a> · <a href="https://wasserportal.rlp-umwelt.de/kartendienste">LfU flood maps</a> · <a href="https://opendata.vrn.de/datasets/vrn-und-rnn-gtfs-sollfahrplandaten-aktuell">VRN GTFS</a> · <a href="https://www.dwd.de/warnungen">DWD warnings</a> · <a href="https://www.wochenblatt-reporter.de/wochenblatt-kaiserslautern/c-lokales/aussergewoehnlicher-starkregen-am-27-mai_a7256">27 May 2018</a> · <a href="https://www.wochenblatt-reporter.de/wochenblatt-kaiserslautern/c-lokales/erneut-starkregen-in-kaiserslautern_a8906">June 2018</a> · <a href="https://www.wochenblatt-reporter.de/kaiserslautern/c-lokales/stadtrat-beschliesst-488-massnahmen-so-ruestet-sich-kaiserslautern-gegen-starkregen-und-hochwasser_a693593">488 measures</a> · <a href="https://www.rheinpfalz.de/lokal/kaiserslautern_artikel,-stadtentw%C3%A4sserung-starkregengefahrenkarten-zeigen-problemstellen-in-der-stadt-_arid,5222493.html">Hazard maps</a> · Steckbriefe <a href="https://www.kaiserslautern.de/mb/themen/umwelt/wasser/pdf/bg5_anlage_7_steckbriefe_defizite.pdf">bg5</a>, <a href="https://www.kaiserslautern.de/mb/themen/umwelt/wasser/pdf/bg6_anlage_6_steckbriefe_defizite.pdf">bg6</a>, <a href="https://kaiserslautern.de/mb/themen/umwelt/wasser/pdf/bg7_anlage_7_steckbriefe_defizite.pdf">bg7</a></div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---------- Mock city map (made-up) ----------
+  var STOPS = [
+    [40,135,[1,2,2],"101"],[95,150,[2,2,2],"101 105"],[160,165,[2,2,2],"105 107"],[220,160,[1,2,2],"105"],[300,145,[0,1,2],"101"],[380,135,[1,1,2],"107"],
+    [70,50,[0,0,0],"102"],[160,45,[0,0,0],"102"],[250,40,[0,0,1],"103"],[340,55,[0,0,0],"103"],
+    [70,105,[0,1,1],"101"],[250,105,[0,1,1],"103 105"],[160,105,[0,0,1],"102"],
+    [70,230,[0,0,1],"104"],[160,235,[0,1,1],"104 107"],[250,240,[0,0,0],"104"],[345,230,[0,0,1],"106"],
+    [120,285,[0,0,0],"106"],[300,285,[0,0,0],"106"],[200,200,[1,2,2],"107"],[130,185,[1,1,2],"105"],[345,185,[0,1,1],"106"]
+  ];
+  var COLORS = ["var(--ok)", "var(--warn)", "var(--bad)"], SCEN = ["außergewöhnlichem", "extremem (1 h)", "extremem (4 h)"];
+  var circles = STOPS.map(function (s) {
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", s[0]); c.setAttribute("cy", s[1]); c.setAttribute("r", 7);
+    document.getElementById("dots").appendChild(c); return c;
+  });
+  function renderMock(si) {
+    var wet = 0, lines = {};
+    STOPS.forEach(function (s, i) {
+      var v = s[2][si]; circles[i].setAttribute("fill", COLORS[v]);
+      if (v === 2) { wet++; s[3].split(" ").forEach(function (l) { lines[l] = (lines[l] || 0) + 1; }); }
+    });
+    document.getElementById("kpiLine").innerHTML = "Bei " + SCEN[si] + " Starkregen stehen <span style=\"color:var(--bad)\">" + wet + " von " + STOPS.length + "</span> Haltestellen im Wasser.";
+    var arr = Object.keys(lines).map(function (k) { return [k, lines[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
+    var max = arr.length ? arr[0][1] : 1, box = document.getElementById("lineBars"); box.innerHTML = "";
+    arr.forEach(function (a) { box.appendChild(el("div", null, "<span>Linie " + a[0] + "</span><s style=\"width:" + (a[1] / max * 100) + "%\"></s><em>" + a[1] + "</em>")); });
+    document.querySelectorAll("#scen button").forEach(function (b) { b.setAttribute("aria-pressed", +b.dataset.s === si); });
+  }
+  document.querySelectorAll("#scen button").forEach(function (b) { b.addEventListener("click", function () { renderMock(+b.dataset.s); }); });
+  renderMock(1);
+  document.querySelectorAll("[data-lyr]").forEach(function (cb) {
+    cb.addEventListener("change", function () { var g = document.getElementById(cb.dataset.lyr); if (cb.checked) g.removeAttribute("hidden"); else g.setAttribute("hidden", ""); });
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var src = document.getElementById("stmt"), msg = document.getElementById("copyMsg"), text = src.textContent.trim();
+    function fallback() { var r = document.createRange(); r.selectNodeContents(src); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); msg.textContent = "Selected. Press Cmd+C."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { msg.textContent = "Copied."; }, fallback); else fallback();
+  });
+
+  // ---------- Tasks ----------
+  var MS = [
+    ["0", "Start", "Track confirmed, shared folder, stops.json format agreed."],
+    ["1", "Each part works alone", "Depth readable at one stop (unit known), empty map with flood layer, DWD banner shows today's real warning."],
+    ["2", "Real data on the map", "All city stops coloured by real depth, scenario switch, popup. Minimum product."],
+    ["3", "User features", "Meine Haltestelle + nearest dry stop, QR sticker, list per line, DWD picks the scenario."],
+    ["3+", "Extra layers (only if M3 is done)", "At least the underpass layer on the map. Stop adding layers at least 90 minutes before the deadline."],
+    ["4", "Finish", "Tested on a phone, sources declared, rehearsed twice, submitted early."]
+  ];
+  // [id, role, milestone, short label, task, done when, needs[], critical, optional]
+  var T = [
+    ["P1","pitch","0","Confirm track","Ask organisers: Wildcard OK for this idea? Pitch length?","Answers in team chat",[],0],
+    ["P2","pitch","0","Register","Register Wildcard, say target group and goal (copy button), name contact person","Organisers have it",["P1"],0],
+    ["M1","map","0","Shared repo","Create a shared GitHub repo with /data /scripts /web","All four can open it",[],1],
+    ["D1","data","0","stops.json format","Agree format with Map: id, name, lat, lon, depth[3], lines[], dry_id, dry_m. Save 3 fake stops as web/stops.sample.json","File in repo",["M1"],1],
+    ["S1","story","0","Ask threshold","Ask a mentor whether 30 cm is a sensible \"stop not usable\" threshold","Answer noted",[],0],
+
+    ["D2","data","1","City stops","Read stops.txt from the zip, keep stop_id starting with de:07312: (= KL city), group platforms by de:07312:NNNN","≈ 307 stops / 554 platforms",["M1"],1],
+    ["D3","data","1","depth()","Function depth(lat, lon, layer) via GetFeatureInfo (small box ~50 m, 100 px; -9999 → 0). Test 3 stops, one in the pink area of the sample image","3 values sent to Story",[],1],
+    ["S2","story","1","Re-check depth","GRAY_INDEX is cm, -9999 = dry (checked before the event). Re-check the 3 test values against the legend colours","Values fit the colours",["D3"],0],
+    ["M2","map","1","Map + flood","index.html: Leaflet, OSM base, flood WMS layer, 3 scenario buttons","Water visible zoomed in, buttons switch it",["M1"],0],
+    ["M3","map","1","DWD banner","Fetch DWD WFS for WARNCELLID 707312001/2, show EVENT, HEADLINE, EXPIRES in a banner","Shows today's real warning (or \"keine Warnung\")",["M2"],0],
+    ["S3","story","1","City hotspots","From the city Steckbriefe, list flood hotspots with coordinates","hotspots.csv, 5+ rows",[],0],
+    ["P3","pitch","1","Slides skeleton","6 slides: problem, users, demo, how, impact, next step. Add sourced facts","Each fact has a link",[],0],
+
+    ["D4","data","2","Depth for all","All city stops × 3 scenarios (centre + 4 points 15 m away, max). Cache answers, 0.2 s pause","All stops have 3 depths",["D2","D3","S2"],1],
+    ["D5","data","2","Lines per stop","stop_times → trips → routes, read line by line","Each stop has its lines",["D2"],0],
+    ["D6","data","2","Export","Write web/stops.json in the agreed format","Map loads it",["D4","D5"],1],
+    ["M4","map","2","Coloured stops","Load stops.json, colour by scenario (≥ 30 red, 10–30 yellow), popup with depths and lines","Correct for 3 tested stops",["D6","M2"],1],
+    ["S4","story","2","Spot-check","5 stops: compare water colour under the dot with dot colour","Mismatches sent to Data",["M4"],0],
+    ["P4","pitch","2","App texts","All German texts (and short English) for the app, incl. footer \"Modelldaten, keine eigene Warnung\"","One text file sent to Map",[],0],
+
+    ["D7","data","3","Nearest dry","For each wet stop: nearest dry stop within 800 m → dry_id, dry_m","Field filled",["D6"],1],
+    ["D8","data","3","Impact number","Departures per hour at wet stops, per scenario → summary.json","One number per scenario",["D6"],0],
+    ["M5","map","3","Meine Haltestelle","Search + ?stop=ID page: status, nearest dry stop, mini map. Phone layout","Works on a real phone",["M4","D7"],1],
+    ["M6","map","3","DWD → scenario","Rain/thunderstorm warning picks the scenario (Moderate/Severe/Extreme), red banner","Test with a fake warning object",["M3","M4"],0],
+    ["M7","map","3","Line list","?view=lines: per line, wet stops + replacement, print button","Prints on one page",["D7","M4"],0],
+    ["S5","story","3","QR sticker","Generate QR for ?stop=ID of one real wet stop, print A6 sticker","Scans on a phone",["M5"],1],
+    ["S6","story","3","Method note","Max 150 words: data, threshold, warning rule, limits","Ready for submission",["S2"],0],
+    ["P5","pitch","3","Rehearsal 1","Fill real numbers, run the pitch with a timer","Time noted, cuts decided",["D8"],0],
+    ["M8","map","3","Language toggle","DE / EN switch","Optional",["P4"],0,1],
+
+    ["D10","data","3+","Generic layer","Make prepare.py take any list of points (name, lat, lon, type) and write layers/<name>.json with depth[3]","Works on the stop list again",["D4"],0],
+    ["D11","data","3+","Underpasses","Overpass: roads/paths with tunnel=yes or passing under railway in KL → depths → layers/tunnels.json","Layer file with 10+ places",["D10"],0],
+    ["D12","data","3+","Underground parking","Overpass: amenity=parking + parking=underground in KL → layers/parking.json","Layer file",["D10"],0],
+    ["D13","data","3+","Key facilities","Overpass: hospital, school, kindergarten, nursing_home, fire_station → layers/facilities.json","Layer file",["D10"],0],
+    ["D14","data","3+","Streets (centre)","Road segments in the centre, sample every 20 m, max depth per segment → layers/roads.json","Only if time is left",["D10"],0,1],
+    ["M10","map","3+","Layer picker","Checkbox list: Haltestellen, Unterführungen, Tiefgaragen, Kliniken & Schulen, Straßen. One symbol per type","Ticking shows and hides each layer",["M4"],0],
+    ["M11","map","3+","Layer popups","Popup per place: name, type, depth per scenario","Works for each layer file",["M10","D11"],0],
+    ["S8","story","3+","Check underpasses","Compare our wet underpasses with the city Steckbriefe (e.g. Bremer Straße)","Match or gap noted for the pitch",["D11","S3"],0],
+    ["S9","story","3+","2018 parking link","Check the 2018 article about the flooded Pfalz-Center parking deck; does our parking layer show it?","One sentence for the pitch",["D12"],0],
+    ["P8","pitch","3+","Pitch: whole city","Add one beat: \"Nicht nur Busse: [N] Unterführungen und [M] Schulen liegen im Wasser\"","Fits in the time limit",["S8"],0],
+
+    ["M9","map","4","Test + backup","Footer with credits and AI use. Test on another laptop and phone. Record 60 s demo video","Video on two laptops",["M5"],1],
+    ["D9","data","4","README","Scripts, data and how to rerun in the repo","Someone else can follow it",["D6"],0],
+    ["S7","story","4","Check numbers","Every number in slides and app matches its source","All ticked",["P5"],0],
+    ["P6","pitch","4","Rehearsal 2","With live demo and QR scan. Decide who clicks, who talks","Under time limit",["P5","M9","S5"],1],
+    ["P7","pitch","4","Submit","Form: links, method note, sources, AI use, contact person. Submit","Confirmation, 15 min early",["P6","S6"],1]
+  ];
+  var ROLES = ["data", "map", "story", "pitch"], NAMES = { data: "Data", map: "Map", story: "Story", pitch: "Pitch" };
+  var role = store.get("wrole") || "all", tdone = store.get("wtasks") || {};
+
+  function renderLanes() {
+    var g = document.getElementById("lanes"); g.innerHTML = "";
+    g.appendChild(el("div", "hd", ""));
+    MS.forEach(function (m) { g.appendChild(el("div", "hd", "M" + m[0] + " · " + esc(m[1]))); });
+    ROLES.forEach(function (r) {
+      g.appendChild(el("div", "rl", '<span class="tag ' + r + '">' + NAMES[r] + "</span>"));
+      MS.forEach(function (m) {
+        var cell = el("div", "cell");
+        T.filter(function (t) { return t[1] === r && t[2] === m[0]; }).forEach(function (t) {
+          cell.appendChild(el("div", "box" + (t[7] ? " crit" : "") + (tdone[t[0]] ? " done" : ""), '<span class="id">' + t[0] + "</span>" + esc(t[3]) + (t[8] ? " (opt.)" : "")));
+        });
+        g.appendChild(cell);
+      });
+    });
+  }
+  function renderBoard() {
+    var board = document.getElementById("board"); board.innerHTML = "";
+    MS.forEach(function (m) {
+      var inMs = T.filter(function (t) { return t[2] === m[0]; });
+      var d = inMs.filter(function (t) { return tdone[t[0]]; }).length;
+      var box = el("div", "ms");
+      box.appendChild(el("div", "ms-head", '<h3><span class="n">M' + m[0] + "</span>" + esc(m[1]) + ' <span class="progress">' + d + " / " + inMs.length + '</span></h3><div class="goal"><b>Done when:</b> ' + esc(m[2]) + "</div>"));
+      var cols = el("div", "ms-cols");
+      ROLES.forEach(function (r) {
+        if (role !== "all" && role !== r) return;
+        var list = inMs.filter(function (t) { return t[1] === r; });
+        if (!list.length) return;
+        var col = el("div", "ms-col"); col.appendChild(el("span", "tag " + r, NAMES[r]));
+        list.forEach(function (t) {
+          var lab = el("label", "task" + (t[8] ? " opt" : ""));
+          var inp = document.createElement("input"); inp.type = "checkbox"; inp.checked = !!tdone[t[0]];
+          inp.addEventListener("change", function () { tdone[t[0]] = inp.checked; store.set("wtasks", tdone); renderAll(); });
+          var needs = t[6].length ? '<span class="needs">' + t[6].map(function (x) { return '<span class="' + (tdone[x] ? "met" : "") + '">needs ' + x + "</span>"; }).join("") + "</span>" : "";
+          lab.appendChild(inp);
+          lab.appendChild(el("span", "tx", '<span><span class="id">' + t[0] + "</span>" + esc(t[4]) + (t[7] ? '<span class="crit">critical</span>' : "") + '</span><span class="dw">✓ ' + esc(t[5]) + "</span>" + needs));
+          col.appendChild(lab);
+        });
+        cols.appendChild(col);
+      });
+      box.appendChild(cols); board.appendChild(box);
+    });
+    var bars = document.getElementById("roleBars"); bars.innerHTML = "";
+    ROLES.forEach(function (r) {
+      var mine = T.filter(function (t) { return t[1] === r && !t[8]; }), d = mine.filter(function (t) { return tdone[t[0]]; }).length;
+      bars.appendChild(el("div", null, '<span><span class="tag ' + r + '">' + NAMES[r] + "</span> " + d + " / " + mine.length + '</span><s><i style="width:' + (d / mine.length * 100) + '%"></i></s>'));
+    });
+  }
+  function renderAll() { renderLanes(); renderBoard(); }
+  document.querySelectorAll("[data-role]").forEach(function (b) {
+    b.setAttribute("aria-pressed", b.dataset.role === role);
+    b.addEventListener("click", function () {
+      role = b.dataset.role; store.set("wrole", role);
+      document.querySelectorAll("[data-role]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.role === role); });
+      renderBoard();
+    });
+  });
+
+  // ---------- Pitch ----------
+  var BEATS = [
+    ["0:00", "27. Mai 2018: 164 Einsätze in Kaiserslautern, in fünf Stunden. Wer an diesem Tag auf den Bus wartete, stand im Wasser.", "Open with the sourced number and a human picture."],
+    ["0:20", "Die Stadt baut vor: 488 Maßnahmen. Aber was macht der Fahrgast, wenn der Starkregen kommt?", "Problem from the passenger's view."],
+    ["0:35", "[Live] QR-Code an der Haltestelle scannen.", "Scan the printed sticker with a phone. Screen 1 opens."],
+    ["0:55", "Diese Haltestelle steht bei extremem Starkregen im Wasser. Die nächste trockene ist 350 Meter weiter.", "Use the real result for your demo stop."],
+    ["1:15", "Die App hört auf den Deutschen Wetterdienst. Kommt eine Starkregenwarnung, wählt sie das passende Szenario.", "Show the banner. Today's real frost warning proves the live link."],
+    ["1:40", "Für den Verkehrsbetrieb: pro Linie, welche Haltestellen ausfallen und wo Ersatz ist.", "Screen 3, print view."],
+    ["2:00", "Für die Stadt: [X] von [Y] Haltestellen, [Z] Abfahrten pro Stunde betroffen.", "Screen 4. The impact number."],
+    ["2:10", "Nicht nur Busse: [N] Unterführungen und [M] Schulen liegen dann im Wasser.", "Only if the extra layers were built. Tick the layers live on screen 4."],
+    ["2:20", "Offene Daten von LfU, VRN und DWD. Modell, keine eigene Warnung.", "Sources and limits in one breath."],
+    ["2:35", "Nächster Schritt: Sticker an die [N] gefährdetsten Haltestellen.", "Close with something the city could do next week."]
+  ];
+  var bx = document.getElementById("beats");
+  BEATS.forEach(function (b) {
+    var row = el("div", "beat"); row.appendChild(el("div", "sec", b[0]));
+    var d = el("div"); d.appendChild(el("div", "de", esc(b[1]))); d.appendChild(el("div", "en", esc(b[2])));
+    row.appendChild(d); bx.appendChild(row);
+  });
+
+  // ---------- Checklists ----------
+  var LISTS = {
+    submit: [
+      "Working page with real data (stops.json in repo)",
+      "Live demo: QR sticker scans to the stop page",
+      "Method note: data, threshold, warning rule, limits",
+      "Target group and goal as said at the start",
+      "Sources: LfU (CC BY 4.0), VRN (DL-DE BY 2.0), OSM (ODbL), DWD",
+      "Tools and AI use declared",
+      "Contact person named",
+      "Submitted 15 minutes early"
+    ],
+    ask: [
+      "Wildcard OK for this idea?",
+      "Pitch length and format",
+      "Is the 30 cm threshold reasonable?"
+    ]
+  };
+  var checks = store.get("wchecks") || {};
+  function renderLists() {
+    Object.keys(LISTS).forEach(function (key) {
+      var host = document.querySelector('[data-list="' + key + '"]');
+      LISTS[key].forEach(function (text, i) {
+        var id = "w-" + key + "-" + i, lab = el("label"); lab.htmlFor = id;
+        var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = id; inp.checked = !!checks[id];
+        inp.addEventListener("change", function () { checks[id] = inp.checked; store.set("wchecks", checks); progress(); });
+        lab.appendChild(inp); lab.appendChild(el("span", null, esc(text))); host.appendChild(lab);
+      });
+    });
+    progress();
+  }
+  function progress() {
+    Object.keys(LISTS).forEach(function (key) {
+      var n = LISTS[key].length, d = 0;
+      for (var i = 0; i < n; i++) if (checks["w-" + key + "-" + i]) d++;
+      document.querySelector('[data-progress="' + key + '"]').textContent = d + " / " + n + " done";
+    });
+  }
+
+  renderAll(); renderLists();
+})();
+</script>
+</body>
+</html>
