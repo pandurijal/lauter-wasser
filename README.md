@@ -66,7 +66,7 @@ DWD warnings (live) ────────────────────
 | [Deutscher Wetterdienst](https://www.dwd.de/warnungen) | Live weather warnings | Quelle: Deutscher Wetterdienst |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Base map, optional extra layers | ODbL |
 
-The GTFS zip (166 MB) is not in this repo. Download it from the VRN page above and save it as `data/jadwal/vrn-rnn-gtfs-20261119.zip`.
+The GTFS zip (166 MB) is not in this repo. [Download it directly](https://geoportal.vrn.de/services/sharing/rest/content/items/4ec4b1d131eb46a6bb8e216ce9b90eff/data) (feed valid 19.11.–31.12.2026) and save it as `data/jadwal/vrn-rnn-gtfs-20261119.zip`. The technical build steps are in [`BUILD.md`](BUILD.md).
 
 ## Contributing
 

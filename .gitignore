@@ -1,0 +1,20 @@
+# Large raw data: download instructions in README
+data/jadwal/*.zip
+data/gtfs/
+*.zip
+
+# Generated caches
+scripts/cache/
+__pycache__/
+*.pyc
+
+# Local / OS / editor
+.DS_Store
+.env
+.env.*
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# DWD samples (licence terms not yet checked)
+data/dwd/
