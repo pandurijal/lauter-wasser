@@ -1,0 +1,35 @@
+{
+  "_owner": "shared: A (Data) and B (Map). Change only after telling both.",
+  "threshold_wet_cm": 30,
+  "threshold_edge_cm": 10,
+  "scenarios": [
+    {
+      "key": "SRI07_1h",
+      "layer": "Visdom_SRI07_1h_WaterDepth",
+      "label": "außergewöhnlich · 1 h"
+    },
+    {
+      "key": "SRI10_1h",
+      "layer": "Visdom_SRI10_1h_WaterDepth",
+      "label": "extrem · 1 h"
+    },
+    {
+      "key": "SRI10_4h",
+      "layer": "Visdom_SRI10_4h_WaterDepth",
+      "label": "extrem · 4 h"
+    }
+  ],
+  "wms_url": "https://geodienste-wasser.rlp-umwelt.de/maps/visdom/wms",
+  "dwd_url": "https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden&outputFormat=application/json&CQL_FILTER=WARNCELLID%20IN%20(707312001,707312002)",
+  "dwd_severity_to_scenario": {
+    "Moderate": 0,
+    "Severe": 1,
+    "Extreme": 2
+  },
+  "dry_search_radius_m": 800,
+  "map_center": [
+    49.4447,
+    7.769
+  ],
+  "map_zoom": 14
+}

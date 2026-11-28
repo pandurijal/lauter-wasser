@@ -34,7 +34,7 @@ Tagline: *Trocken zur Haltestelle, auch bei Starkregen.* The question it answers
   - the GTFS zip or anything over 50 MB;
   - `scripts/cache/`, secrets, or `.env`;
   - personal emails. Use the GitHub noreply email in `git config user.email`.
-- **Generated files:** commit `web/stops.json`, `web/summary.json` and `web/layers/*.json` in their own `data:` commits, never mixed with code changes.
+- **Generated files:** commit `web/data/stops.json`, `web/data/summary.json` and `web/data/layers/*.json` in their own `data:` commits, never mixed with code changes.
 - **Two people coding:** each works in their own folder (`scripts/` vs `web/`). `git pull --rebase` before `git push`, so there are no merge commits. Don't rewrite history after it has been pushed.
 - **AI disclosure:** keep the `Co-Authored-By` trailer on AI-assisted commits. It supports the hackathon's AI-use declaration.
 - Ask the user before the first push and before making the repo public.

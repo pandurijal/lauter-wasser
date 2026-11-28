@@ -43,7 +43,7 @@ All numbers and stop names in the sketches are examples, not results.
    - extrem · 1 h
    - extrem · 4 h
 
-   The model answers in cm, via WMS `GetFeatureInfo`. The results are written to `web/stops.json`.
+   The model answers in cm, via WMS `GetFeatureInfo`. The results are written to `web/data/stops.json`.
 3. A static web page (Leaflet + OpenStreetMap) shows:
    - the stops, coloured by depth: ≥ 30 cm red, 10–30 cm yellow, otherwise green;
    - the flood layer;
@@ -72,6 +72,7 @@ The GTFS zip (166 MB) is not in this repo. [Download it directly](https://geopor
 
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org), in English, with the task ID from the plan. Example: `feat(web): colour stops by depth class (M4)`.
 - One commit per task.
+- One owner per file (see BUILD.md section 2): A · Data → `scripts/`, B · Map → `web/`, C · Story → `docs/` checks and `web/sticker.html`, D · Pitch → `web/texts.de.json`, `docs/pitch.md`, `docs/submission.md`. `web/config.json` is shared by A and B.
 - Use your GitHub noreply email.
 
 ## AI use

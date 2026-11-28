@@ -1,0 +1,75 @@
+[
+  {
+    "id": "sample:1",
+    "name": "Beispiel A (fake)",
+    "lat": 49.4445,
+    "lon": 7.766,
+    "depth": [
+      27,
+      45,
+      80
+    ],
+    "lines": [
+      "101",
+      "105"
+    ],
+    "deph": 8.0,
+    "dry": [
+      null,
+      {
+        "id": "sample:2",
+        "name": "Beispiel B (fake)",
+        "m": 350
+      },
+      {
+        "id": "sample:2",
+        "name": "Beispiel B (fake)",
+        "m": 350
+      }
+    ]
+  },
+  {
+    "id": "sample:2",
+    "name": "Beispiel B (fake)",
+    "lat": 49.447,
+    "lon": 7.7695,
+    "depth": [
+      0,
+      4,
+      8
+    ],
+    "lines": [
+      "101"
+    ],
+    "deph": 4.5,
+    "dry": [
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "id": "sample:3",
+    "name": "Beispiel C (fake)",
+    "lat": 49.442,
+    "lon": 7.772,
+    "depth": [
+      12,
+      22,
+      35
+    ],
+    "lines": [
+      "105"
+    ],
+    "deph": 3.0,
+    "dry": [
+      null,
+      null,
+      {
+        "id": "sample:2",
+        "name": "Beispiel B (fake)",
+        "m": 520
+      }
+    ]
+  }
+]

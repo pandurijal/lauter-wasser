@@ -1,0 +1,17 @@
+{
+  "_owner": "D (Pitch). All German UI texts live here; edit freely, keep the keys.",
+  "app_name": "Lauter Wasser",
+  "tagline": "Trocken zur Haltestelle, auch bei Starkregen.",
+  "banner_none": "Keine amtliche Warnung für Kaiserslautern",
+  "banner_unreachable": "DWD nicht erreichbar",
+  "class_wet": "im Wasser",
+  "class_edge": "am Rand",
+  "class_dry": "trocken",
+  "alternative": "Ausweichen",
+  "disclaimer": "Modelldaten des LfU RLP für Starkregen-Szenarien, keine Vorhersage und keine Warnung. Amtliche Warnungen: DWD.",
+  "threshold_note": "Schwelle 30 cm ist eine Annahme des Teams.",
+  "credits": "© OpenStreetMap-Mitwirkende (ODbL) · LfU RLP (CC BY 4.0) · VRN GTFS (DL-DE BY 2.0) · Quelle: Deutscher Wetterdienst",
+  "sticker_headline": "Starkregen? Steht diese Haltestelle im Wasser?",
+  "sticker_sub": "Scannen: Lage heute und nächste trockene Haltestelle.",
+  "sticker_en": "Heavy rain? Scan to check this stop."
+}
